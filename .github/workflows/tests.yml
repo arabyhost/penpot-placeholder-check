@@ -3,6 +3,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      manifest:
+        description: Address of a published manifest.json to test instead of this folder
+        default: https://arabyhost.com/penpot/placeholder-check/manifest.json
 permissions:
   contents: read
 jobs:
@@ -34,6 +38,7 @@ jobs:
           for i in $(seq 90); do curl -sf -o /dev/null http://localhost:9001/readyz && break; sleep 2; done
           for i in $(seq 40); do docker compose -p penpot -f /tmp/docker-compose.yaml exec -T penpot-backend python3 manage.py create-profile -e designer@example.com -n Designer -p sample-pass-1 --skip-tutorial --skip-walkthrough && break; sleep 3; done
       - run: npm run penpot
+        env: { MANIFEST: "${{ inputs.manifest }}" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots, if-no-files-found: ignore }

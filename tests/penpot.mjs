@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { server } from "./serve.mjs";
 import { workspace } from "./workspace.mjs";
 const ROOT = "http://localhost:4400", NAME = "Placeholder and Link Check";
+// The files of this folder, or another copy: MANIFEST=<address> tests what is published
+const PLUGIN = process.env.MANIFEST || `${ROOT}/public/manifest.json`;
 const flat = (l) => l.flatMap((s) => [s, ...flat(s.children ?? [])]);
 const step = (t) => console.log("ok", t);
 
 const w = await workspace({ name: "Nile Bakery" });
 const s = await w.run(`${ROOT}/tests/sample/manifest.json`, "Sample site"); await s.locator("#out", { hasText: "drawn" }).waitFor({ timeout: 60000 });
-const f = await w.run(`${ROOT}/public/manifest.json`, NAME);
+const f = await w.run(PLUGIN, NAME);
 if ((await f.locator("html").getAttribute("lang")) !== "en") await f.locator("#lang").click();
 const row = (t) => f.locator("#list li").filter({ hasText: t }).first();
 const titles = () => f.locator("#list h3").allTextContents();
@@ -38,6 +40,6 @@ assert.equal(by("Call line")[0].direction, "rtl"); assert.equal(by("Quote by")[0
 assert.ok(all.some((x) => x.weight === "mixed" && x.text.startsWith("نخبز من الفجر,")), "the mixed text kept its styles and its comma");
 step("Penpot holds exactly those changes");
 
-const again = await w.run(`${ROOT}/public/manifest.json`, NAME); await again.locator("#dropped", { hasText: "Ignored: 1" }).waitFor(); step("the ignored finding is remembered in the file");
+const again = await w.run(PLUGIN, NAME); await again.locator("#dropped", { hasText: "Ignored: 1" }).waitFor(); step("the ignored finding is remembered in the file");
 assert.deepEqual(w.errors, []); step("Penpot reported no error from the plugin");
 await w.browser.close(); server.close();
