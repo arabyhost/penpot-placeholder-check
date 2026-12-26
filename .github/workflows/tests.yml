@@ -1,0 +1,39 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run types
+
+  penpot:
+    name: In a real Penpot
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PENPOT_VERSION: "2.20"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Start Penpot from its own compose file
+        run: |
+          curl -sSf -o /tmp/docker-compose.yaml https://raw.githubusercontent.com/penpot/penpot/main/docker/images/docker-compose.yaml
+          docker compose -p penpot -f /tmp/docker-compose.yaml up -d --quiet-pull
+          for i in $(seq 90); do curl -sf -o /dev/null http://localhost:9001/readyz && break; sleep 2; done
+          for i in $(seq 40); do docker compose -p penpot -f /tmp/docker-compose.yaml exec -T penpot-backend python3 manage.py create-profile -e designer@example.com -n Designer -p sample-pass-1 --skip-tutorial --skip-walkthrough && break; sleep 3; done
+      - run: npm run penpot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, if-no-files-found: ignore }
