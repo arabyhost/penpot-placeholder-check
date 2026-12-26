@@ -38,8 +38,9 @@ export async function workspace({ theme = "default", name = "Test" } = {}) {
       if (await row.count()) await row.getByRole("button", { name: /^open$/i }).click();
       else await page.getByRole("button", { name: /^open$/i }).first().click();
       const root = new URL(".", manifest).href;
-      for (let i = 0; i < 40; i++) { const f = page.frames().find((x) => x.url().startsWith(root)); if (f && (await f.locator("body > *").count())) { await page.waitForTimeout(1200); return f; } await page.waitForTimeout(250); }
-      throw new Error(`${title} did not open`);
+      for (let i = 0; i < 160; i++) { const f = page.frames().find((x) => x.url().startsWith(root)); if (f && (await f.locator("body > *").count())) { await page.waitForTimeout(1200); return f; } await page.waitForTimeout(250); }
+      await page.screenshot({ path: "shots/not-open.png" });
+      throw new Error(`${title} did not open: ${errors.slice(-3).join(" | ") || "no error in the console"}`);
     },
   };
 }
